@@ -1,0 +1,43 @@
+{
+  "name": "joseflys-overlay-generator",
+  "version": "0.1.0",
+  "description": "Local helper that receives telemetry-overlay frames rendered in the José Flys replay (joseflys.com) and muxes them into a single transparent ProRes 4444 .mov with native ffmpeg, ready to composite in DaVinci Resolve / Premiere.",
+  "type": "module",
+  "bin": {
+    "joseflys-overlay-generator": "bin/cli.js"
+  },
+  "exports": {
+    ".": "./lib/server.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/e2e-cli.mjs"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "keywords": [
+    "joseflys",
+    "ffmpeg",
+    "prores",
+    "overlay",
+    "hud",
+    "alpha",
+    "davinci-resolve",
+    "aviation",
+    "telemetry"
+  ],
+  "author": "José F. Romaniello",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jfromaniello/joseflys-overlay-generator.git"
+  }
+}

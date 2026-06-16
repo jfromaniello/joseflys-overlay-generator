@@ -1,0 +1,5 @@
+node_modules/
+*.mov
+*.mp4
+*.log
+.DS_Store
