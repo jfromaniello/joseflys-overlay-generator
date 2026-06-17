@@ -6,6 +6,7 @@ import { startServer } from "../lib/server.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const WIDTH = 1920;
@@ -15,7 +16,7 @@ const FRAMES = 24; // one ~199MB batch
 const PORT = 7907;
 const TIME_BUDGET_MS = 20_000;
 
-async function main() {
+test("a large 1080p batch stays fast (no quadratic copy)", async () => {
   const dir = await mkdtemp(join(tmpdir(), "joseflys-overlay-perf-"));
   const output = join(dir, "perf.mov");
   const base = `http://127.0.0.1:${PORT}`;
@@ -40,14 +41,8 @@ async function main() {
     const ms = Date.now() - t0;
 
     assert.ok(ms < TIME_BUDGET_MS, `batch of ${FRAMES}×1080p took ${ms}ms (budget ${TIME_BUDGET_MS}ms)`);
-    console.log(`ok — ${FRAMES}×1080p batch (199MB) in ${ms}ms`);
   } finally {
     await close();
     await rm(dir, { recursive: true, force: true });
   }
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
 });

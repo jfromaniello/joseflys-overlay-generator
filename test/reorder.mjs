@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const execFileP = promisify(execFile);
@@ -16,7 +17,7 @@ const W = 64, H = 48, FPS = 30, FRAMES = 24, PORT = 7909, FB = W * H * 4;
 // we mainly assert the count and that nothing deadlocks.
 const frame = (i) => Buffer.alloc(FB, i & 0xff);
 
-async function main() {
+test("out-of-order seq frames are muxed in order", async () => {
   const dir = await mkdtemp(join(tmpdir(), "joseflys-overlay-reorder-"));
   const output = join(dir, "r.mov");
   const base = `http://127.0.0.1:${PORT}`;
@@ -56,14 +57,8 @@ async function main() {
     const st = JSON.parse(stdout).streams[0];
     assert.equal(Number(st.nb_read_packets), FRAMES, "frame count");
     assert.match(st.pix_fmt, /a/, "alpha preserved");
-    console.log(`ok — ${FRAMES} out-of-order seq'd frames → ${st.nb_read_packets} packets in order`);
   } finally {
     await close();
     await rm(dir, { recursive: true, force: true });
   }
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
 });

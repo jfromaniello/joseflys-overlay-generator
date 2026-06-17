@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const execFileP = promisify(execFile);
@@ -33,7 +34,7 @@ function makeFrame(i) {
   return buf;
 }
 
-async function main() {
+test("raw frames mux to a ProRes file with alpha", async () => {
   const dir = await mkdtemp(join(tmpdir(), "joseflys-overlay-"));
   const output = join(dir, "out.mov");
   const base = `http://127.0.0.1:${PORT}`;
@@ -73,14 +74,8 @@ async function main() {
     assert.match(stream.pix_fmt, /a/, `pix_fmt should carry alpha, got ${stream.pix_fmt}`);
     assert.equal(Number(stream.nb_read_packets), FRAMES, "frame count");
 
-    console.log(`ok — ${FRAMES} frames → ${stream.codec_name}/${stream.pix_fmt} ${stream.width}×${stream.height}`);
   } finally {
     await close();
     await rm(dir, { recursive: true, force: true });
   }
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
 });

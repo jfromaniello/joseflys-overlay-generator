@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const execFileP = promisify(execFile);
@@ -44,7 +45,8 @@ async function run(requestCodec, expectCodecName) {
   }
 }
 
-await run("qtrle", "qtrle"); // explicit qtrle
-await run("prores4444", "prores"); // explicit override to ProRes
-await run("bogus", "qtrle"); // unknown → falls back to the server default (no injection)
-console.log("ok — per-job codec override (qtrle / prores4444 / unknown→default)");
+test("per-job codec override (qtrle / prores4444 / unknown→default)", async () => {
+  await run("qtrle", "qtrle"); // explicit qtrle
+  await run("prores4444", "prores"); // explicit override to ProRes
+  await run("bogus", "qtrle"); // unknown → falls back to the server default (no injection)
+});

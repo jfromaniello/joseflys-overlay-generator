@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const execFileP = promisify(execFile);
@@ -25,7 +26,7 @@ const frame = (i) => {
   return b;
 };
 
-async function main() {
+test("inputFps duplicates frames up to the output rate", async () => {
   const dir = await mkdtemp(join(tmpdir(), "joseflys-overlay-up-"));
   const output = join(dir, "up.mov");
   const base = `http://127.0.0.1:${PORT}`;
@@ -59,14 +60,8 @@ async function main() {
     assert.equal(stream.r_frame_rate, `${OUTPUT_FPS}/1`, "output frame rate");
     assert.equal(Number(stream.nb_read_packets), EXPECTED_OUT, `duplicated to ${EXPECTED_OUT} frames`);
 
-    console.log(`ok — sent ${SENT}@${INPUT_FPS}fps → ${stream.nb_read_packets}@${stream.r_frame_rate} (duplicated)`);
   } finally {
     await close();
     await rm(dir, { recursive: true, force: true });
   }
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
 });

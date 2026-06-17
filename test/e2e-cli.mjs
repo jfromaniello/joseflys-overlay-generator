@@ -6,6 +6,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -36,7 +37,7 @@ const waitForHealth = async (base) => {
   throw new Error("server never became healthy");
 };
 
-async function main() {
+test("the CLI binary runs a job end-to-end and exits cleanly", async () => {
   const dir = await mkdtemp(join(tmpdir(), "joseflys-overlay-cli-"));
   const output = join(dir, "cli.mov");
   const base = `http://127.0.0.1:${PORT}`;
@@ -69,14 +70,8 @@ async function main() {
     assert.equal(code, 0, "CLI exits 0 after one job");
     assert.ok((await stat(output)).size > 0, "output file written");
 
-    console.log("ok — CLI binary ran a job end-to-end and exited cleanly");
   } finally {
     if (proc.exitCode === null) proc.kill("SIGKILL");
     await rm(dir, { recursive: true, force: true });
   }
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
 });

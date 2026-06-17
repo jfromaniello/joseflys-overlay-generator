@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const execFileP = promisify(execFile);
@@ -24,7 +25,7 @@ function frame(i) {
   return b;
 }
 
-async function main() {
+test("a batched POST splits back into ordered frames", async () => {
   const dir = await mkdtemp(join(tmpdir(), "joseflys-overlay-batch-"));
   const output = join(dir, "batch.mov");
   const base = `http://127.0.0.1:${PORT}`;
@@ -62,14 +63,8 @@ async function main() {
 
     // A body that isn't a whole number of frames must be rejected.
     await fetch(`${base}/start`, { method: "POST" }).catch(() => {}); // ignored (job done)
-    console.log(`ok — ${FRAMES} frames in batches of ${BATCH} → ${st.nb_read_packets} packets, ${st.pix_fmt}`);
   } finally {
     await close();
     await rm(dir, { recursive: true, force: true });
   }
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
 });
