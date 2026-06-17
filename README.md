@@ -3,9 +3,9 @@
 Local helper for the [José Flys](https://joseflys.com) flight-replay overlay
 export. The browser renders the telemetry overlay (glass-cockpit PFD or simple
 HUD) frame by frame and streams the raw pixels to this CLI, which pipes them
-into **native ffmpeg** to produce a single **transparent ProRes 4444 `.mov`** —
-fast encode and true alpha, ready to drop over your real flight footage in
-DaVinci Resolve, Premiere, or Final Cut.
+into **native ffmpeg** to produce a single **transparent `.mov`** (QuickTime RLE
+by default, ProRes 4444 optional) — fast encode and true alpha, ready to drop
+over your real flight footage in DaVinci Resolve, Premiere, or Final Cut.
 
 It's the "best of both worlds": the browser already knows how to draw the
 overlay (no renderer to reimplement), and ffmpeg on your machine encodes far
@@ -51,7 +51,7 @@ Options:
 
 ```
 browser ──raw RGBA frames──▶  http://127.0.0.1:7842  ──stdin──▶  ffmpeg  ──▶  out.mov
- (renders the overlay)          (this helper)                  (ProRes 4444 + alpha)
+ (renders the overlay)          (this helper)                  (QuickTime RLE / ProRes + alpha)
 ```
 
 1. The browser polls `GET /health` until the helper answers.
@@ -70,10 +70,16 @@ always accepted; other origins must be `joseflys.com` (or added with
 
 ## Codecs
 
-- `prores4444` (default) — ProRes 4444 with a 16-bit alpha channel
-  (`yuva444p10le`). The format DaVinci Resolve is happiest with.
-- `qtrle` — QuickTime Animation (RLE), also alpha-capable and much smaller for
-  mostly-transparent overlays, at lower fidelity.
+The replay's export dialog picks the codec per job; `--codec` only sets the
+fallback.
+
+- `qtrle` (default) — QuickTime Animation (RLE): lossless, alpha-capable,
+  Resolve-native, and **~20× faster to encode** than ProRes here (the encode is
+  the bottleneck). RLE compresses the mostly-transparent overlay well, so files
+  stay small. Best choice for this use case.
+- `prores4444` — ProRes 4444 with a 16-bit alpha channel (`yuva444p10le`). The
+  classic interchange format, but much slower to encode; use it only if your
+  pipeline specifically requires ProRes.
 
 ## License
 

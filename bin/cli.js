@@ -17,7 +17,9 @@ Usage:
 Options:
   -o, --output <file>     Output path (default: joseflys-overlay-<timestamp>.mov)
   -p, --port <number>     Port to listen on (default: 7842)
-      --codec <name>      ${Object.keys(CODECS).join(" | ")} (default: prores4444)
+      --codec <name>      ${Object.keys(CODECS).join(" | ")} (default: qtrle)
+                          The replay's export dialog picks the codec per job;
+                          this is just the fallback.
       --ffmpeg <path>     Use a specific ffmpeg binary
       --keep              Keep running after a job (export several clips)
       --allow-origin <o>  Allow an extra browser origin (repeatable)
@@ -76,7 +78,7 @@ async function main() {
     return;
   }
 
-  const codec = values.codec ?? "prores4444";
+  const codec = values.codec ?? "qtrle";
   if (!CODECS[codec]) {
     console.error(`error: unknown codec "${codec}" (expected ${Object.keys(CODECS).join(" | ")})`);
     process.exit(2);
@@ -98,7 +100,7 @@ async function main() {
         console.log(`\njoseflys-overlay-generator v${VERSION}`);
         console.log(`  listening   http://${payload.host}:${payload.port}`);
         console.log(`  output      ${payload.output}`);
-        console.log(`  codec       ${CODECS[payload.codec].label}`);
+        console.log(`  codec       ${CODECS[payload.codec].label} (default; the export dialog can override)`);
         console.log(`  ffmpeg      ${payload.ffmpegPath}`);
         console.log(`\nOpen ${ANSI.cyan}https://joseflys.com/replay${ANSI.reset}, load your track, and choose`);
         console.log(`"Native export (ProRes)" in the export dialog. Waiting for frames…\n`);
@@ -106,7 +108,8 @@ async function main() {
       }
       case "start": {
         console.log(
-          `→ receiving ${payload.frames} frames at ${payload.width}×${payload.height} ${payload.fps}fps`
+          `→ receiving ${payload.frames} frames at ${payload.width}×${payload.height} ${payload.fps}fps` +
+            ` → ${CODECS[payload.codec]?.label ?? payload.codec}`
         );
         break;
       }
