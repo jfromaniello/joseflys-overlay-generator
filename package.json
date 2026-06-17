@@ -18,7 +18,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node test/smoke.mjs && node test/upsample.mjs && node test/batch.mjs && node test/e2e-cli.mjs"
+    "test": "node test/smoke.mjs && node test/upsample.mjs && node test/batch.mjs && node test/batch-perf.mjs && node test/e2e-cli.mjs"
   },
   "optionalDependencies": {
     "ffmpeg-static": "^5.2.0"
