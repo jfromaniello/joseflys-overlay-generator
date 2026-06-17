@@ -2,7 +2,7 @@
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { startServer, VERSION } from "../lib/server.js";
-import { CODECS } from "../lib/ffmpeg.js";
+import { CODECS, resolveFfmpeg, verifyFfmpeg, ffmpegEncoders, installHint } from "../lib/ffmpeg.js";
 
 const HELP = `joseflys-overlay-generator v${VERSION}
 
@@ -147,13 +147,45 @@ async function main() {
     }
   };
 
+  // Find and vet ffmpeg up front so we can give a clear, actionable message
+  // instead of a cryptic spawn failure mid-export.
+  const ffmpegPath = await resolveFfmpeg(values.ffmpeg);
+  if (!ffmpegPath) {
+    console.error(`${ANSI.red}✗ ffmpeg not found.${ANSI.reset}`);
+    console.error(`  ${installHint()}`);
+    console.error(`  …or point at a binary:  --ffmpeg /path/to/ffmpeg   (or set JOSEFLYS_FFMPEG)`);
+    process.exit(1);
+  }
+  const verified = await verifyFfmpeg(ffmpegPath);
+  if (!verified.ok) {
+    console.error(`${ANSI.red}✗ found ffmpeg at ${ffmpegPath} but couldn't run it${ANSI.reset} (${verified.error}).`);
+    console.error(`  ${installHint()}`);
+    process.exit(1);
+  }
+  // Warn (or fail) if the chosen codec's encoder is missing from this build.
+  const encoders = await ffmpegEncoders(ffmpegPath);
+  if (encoders) {
+    const unavailable = Object.entries(CODECS).filter(([, c]) => !encoders.has(c.encoder));
+    if (unavailable.some(([name]) => name === codec)) {
+      const enc = CODECS[codec].encoder;
+      console.error(`${ANSI.red}✗ this ffmpeg can't encode "${codec}"${ANSI.reset} (missing the ${enc} encoder).`);
+      const ok = Object.keys(CODECS).filter((k) => !unavailable.some(([n]) => n === k));
+      if (ok.length) console.error(`  Available here: ${ok.join(", ")} — pass --codec <name>.`);
+      else console.error(`  ${installHint()}`);
+      process.exit(1);
+    }
+    for (const [name, c] of unavailable) {
+      console.error(`${ANSI.yellow}! note:${ANSI.reset} codec "${name}" unavailable in this ffmpeg (missing ${c.encoder}); the export dialog can't use it.`);
+    }
+  }
+
   let server;
   try {
     server = await startServer({
       output,
       port,
       codec,
-      ffmpeg: values.ffmpeg,
+      ffmpeg: ffmpegPath,
       keep: Boolean(values.keep),
       allowOrigins: values["allow-origin"] ?? [],
       allowAnyOrigin: Boolean(values["allow-any-origin"]),
@@ -172,7 +204,7 @@ async function main() {
 }
 
 const ANSI = process.stdout.isTTY
-  ? { cyan: "\x1b[36m", green: "\x1b[32m", red: "\x1b[31m", reset: "\x1b[0m" }
-  : { cyan: "", green: "", red: "", reset: "" };
+  ? { cyan: "\x1b[36m", green: "\x1b[32m", red: "\x1b[31m", yellow: "\x1b[33m", reset: "\x1b[0m" }
+  : { cyan: "", green: "", red: "", yellow: "", reset: "" };
 
 main();
